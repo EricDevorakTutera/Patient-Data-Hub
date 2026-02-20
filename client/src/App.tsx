@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import PatientDetails from "@/pages/patient-details";
+import { Sidebar } from "@/components/Sidebar";
 
 function Router() {
   return (
@@ -13,11 +14,25 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/patients" component={Dashboard} />
       <Route path="/patients/:id" component={PatientDetails} />
-      <Route path="/settings">
-        <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
-          Settings page placeholder
+      
+      {/* Placeholder Routes for Nav Items */}
+      <Route path="/appointments">
+        <div className="flex h-screen bg-background">
+          <Sidebar />
+          <div className="flex-1 flex items-center justify-center p-8 text-muted-foreground">
+            Appointments module coming soon
+          </div>
         </div>
       </Route>
+      <Route path="/settings">
+        <div className="flex h-screen bg-background">
+          <Sidebar />
+          <div className="flex-1 flex items-center justify-center p-8 text-muted-foreground">
+            System settings module coming soon
+          </div>
+        </div>
+      </Route>
+      
       <Route component={NotFound} />
     </Switch>
   );

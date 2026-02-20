@@ -1,12 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
-import { type InsertPatient } from "@shared/schema";
+import { api, buildUrl, type PatientInput, type PatientUpdateInput } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
 export function usePatients(search?: string) {
-  const queryKey = [api.patients.list.path, search];
   return useQuery({
-    queryKey,
+    queryKey: [api.patients.list.path, search],
     queryFn: async () => {
       const url = search 
         ? `${api.patients.list.path}?search=${encodeURIComponent(search)}`
@@ -38,20 +36,14 @@ export function useCreatePatient() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: InsertPatient) => {
-      // Ensure dates are strings for JSON serialization if they are Date objects
-      const payload = {
-        ...data,
-        dateOfBirth: new Date(data.dateOfBirth).toISOString(), 
-      };
-
+    mutationFn: async (data: PatientInput) => {
       const res = await fetch(api.patients.create.path, {
         method: api.patients.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(data),
         credentials: "include",
       });
-
+      
       if (!res.ok) {
         const error = await res.json();
         throw new Error(error.message || "Failed to create patient");
@@ -66,7 +58,7 @@ export function useCreatePatient() {
         variant: "default",
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
         title: "Error",
         description: error.message,
@@ -81,19 +73,12 @@ export function useUpdatePatient() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: number } & Partial<InsertPatient>) => {
+    mutationFn: async ({ id, data }: { id: number; data: PatientUpdateInput }) => {
       const url = buildUrl(api.patients.update.path, { id });
-      
-      // Ensure date handling matches backend expectations
-      const payload = { ...data };
-      if (payload.dateOfBirth) {
-        payload.dateOfBirth = new Date(payload.dateOfBirth).toISOString() as any;
-      }
-
       const res = await fetch(url, {
         method: api.patients.update.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(data),
         credentials: "include",
       });
 
@@ -103,17 +88,17 @@ export function useUpdatePatient() {
       }
       return api.patients.update.responses[200].parse(await res.json());
     },
-    onSuccess: (data) => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [api.patients.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.patients.get.path, data.id] });
+      queryClient.invalidateQueries({ queryKey: [api.patients.get.path, variables.id] });
       toast({
-        title: "Updated",
-        description: "Patient information updated.",
+        title: "Success",
+        description: "Patient profile updated successfully.",
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        title: "Update Failed",
+        title: "Error",
         description: error.message,
         variant: "destructive",
       });
@@ -128,18 +113,27 @@ export function useDeletePatient() {
   return useMutation({
     mutationFn: async (id: number) => {
       const url = buildUrl(api.patients.delete.path, { id });
-      const res = await fetch(url, {
+      const res = await fetch(url, { 
         method: api.patients.delete.method,
-        credentials: "include",
+        credentials: "include" 
       });
 
-      if (!res.ok) throw new Error("Failed to delete patient");
+      if (!res.ok) {
+        throw new Error("Failed to delete patient");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.patients.list.path] });
       toast({
         title: "Deleted",
         description: "Patient record has been removed.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
       });
     },
   });
