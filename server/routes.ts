@@ -1,16 +1,130 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get(api.patients.list.path, async (req, res) => {
+    try {
+      const search = req.query.search as string | undefined;
+      const patientsList = await storage.getPatients(search);
+      res.json(patientsList);
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get(api.patients.get.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ID" });
+      }
+      const patient = await storage.getPatient(id);
+      if (!patient) {
+        return res.status(404).json({ message: 'Patient not found' });
+      }
+      res.json(patient);
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post(api.patients.create.path, async (req, res) => {
+    try {
+      const input = api.patients.create.input.parse(req.body);
+      const patient = await storage.createPatient(input);
+      res.status(201).json(patient);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put(api.patients.update.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ID" });
+      }
+      const input = api.patients.update.input.parse(req.body);
+      const patient = await storage.updatePatient(id, input);
+      if (!patient) {
+         return res.status(404).json({ message: 'Patient not found' });
+      }
+      res.json(patient);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete(api.patients.delete.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ID" });
+      }
+      await storage.deletePatient(id);
+      res.status(204).end();
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Call seed on startup
+  seedDatabase().catch(console.error);
 
   return httpServer;
+}
+
+async function seedDatabase() {
+  const existingItems = await storage.getPatients();
+  if (existingItems.length === 0) {
+    await storage.createPatient({ 
+      firstName: "John", 
+      lastName: "Doe", 
+      dateOfBirth: "1980-05-15", 
+      gender: "Male",
+      phone: "555-0100",
+      email: "john.doe@example.com",
+      address: "123 Main St, Anytown, AN 12345",
+      medicalNotes: "No known allergies. History of hypertension."
+    });
+    await storage.createPatient({ 
+      firstName: "Jane", 
+      lastName: "Smith", 
+      dateOfBirth: "1992-10-22", 
+      gender: "Female",
+      phone: "555-0101",
+      email: "jane.smith@example.com",
+      address: "456 Oak Ave, Somewhere, SM 67890",
+      medicalNotes: "Allergic to penicillin."
+    });
+    await storage.createPatient({ 
+      firstName: "Robert", 
+      lastName: "Johnson", 
+      dateOfBirth: "1975-03-08", 
+      gender: "Male",
+      phone: "555-0102",
+      email: "robert.j@example.com",
+      address: "789 Pine Rd, Nowhere, NW 13579",
+      medicalNotes: "Regular checkups."
+    });
+  }
 }
