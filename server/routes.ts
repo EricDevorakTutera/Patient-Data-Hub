@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { queryAzureSql } from "./azure-sql";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -84,6 +85,23 @@ export async function registerRoutes(
       res.status(204).end();
     } catch (err) {
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Example Azure SQL endpoint
+  app.get('/api/azure/patients', async (req, res) => {
+    try {
+      // Example query - adjust based on your actual Azure SQL schema
+      const results = await queryAzureSql(
+        'SELECT * FROM Patients ORDER BY CreatedAt DESC'
+      );
+      res.json(results);
+    } catch (err: any) {
+      console.error('Azure SQL error:', err);
+      res.status(500).json({ 
+        message: "Failed to query Azure SQL", 
+        error: err.message 
+      });
     }
   });
 
