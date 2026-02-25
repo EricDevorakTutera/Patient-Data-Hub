@@ -3,7 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { queryAzureSql } from "./azure-sql";
+import { queryAzureSql, testAzureConnection, isAzureSqlConfigured, getAzureTables } from "./azure-sql";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -88,12 +88,35 @@ export async function registerRoutes(
     }
   });
 
-  // Example Azure SQL endpoint
-  app.get('/api/azure/patients', async (req, res) => {
+  app.get('/api/azure/status', async (_req, res) => {
     try {
-      // Example query - adjust based on your actual Azure SQL schema
+      const status = await testAzureConnection();
+      res.json(status);
+    } catch (err: any) {
+      res.status(500).json({ connected: false, message: err.message });
+    }
+  });
+
+  app.get('/api/azure/tables', async (_req, res) => {
+    try {
+      if (!isAzureSqlConfigured()) {
+        return res.status(400).json({ message: "Azure SQL not configured" });
+      }
+      const tables = await getAzureTables();
+      res.json(tables);
+    } catch (err: any) {
+      console.error('Azure SQL tables error:', err);
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/azure/patients', async (_req, res) => {
+    try {
+      if (!isAzureSqlConfigured()) {
+        return res.status(400).json({ message: "Azure SQL not configured" });
+      }
       const results = await queryAzureSql(
-        'SELECT * FROM Patients ORDER BY CreatedAt DESC'
+        'SELECT TOP 100 * FROM Patients'
       );
       res.json(results);
     } catch (err: any) {

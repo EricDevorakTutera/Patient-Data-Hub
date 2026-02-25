@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, Calendar, Settings, Activity } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, Settings, Activity, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Sidebar() {
@@ -8,6 +8,7 @@ export function Sidebar() {
   const navItems = [
     { href: "/", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/patients", icon: Users, label: "Patients" },
+    { href: "/azure-data", icon: Database, label: "Azure Data" },
     { href: "/appointments", icon: Calendar, label: "Appointments" },
     { href: "/settings", icon: Settings, label: "Settings" },
   ];

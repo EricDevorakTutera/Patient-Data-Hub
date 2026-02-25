@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import PatientDetails from "@/pages/patient-details";
 import { Sidebar } from "@/components/Sidebar";
+import AzureData from "@/pages/azure-data";
 
 function Router() {
   return (
@@ -15,6 +16,8 @@ function Router() {
       <Route path="/patients" component={Dashboard} />
       <Route path="/patients/:id" component={PatientDetails} />
       
+      <Route path="/azure-data" component={AzureData} />
+
       {/* Placeholder Routes for Nav Items */}
       <Route path="/appointments">
         <div className="flex h-screen bg-background">
