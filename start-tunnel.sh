@@ -8,4 +8,6 @@ if [ -z "$TUNNEL_HOSTNAME" ]; then
 fi
 
 echo "Starting Cloudflare Tunnel proxy: $TUNNEL_HOSTNAME → localhost:$LOCAL_PORT"
-exec ./cloudflared access tcp --hostname "$TUNNEL_HOSTNAME" --url "localhost:$LOCAL_PORT"
+export TUNNEL_ORIGIN_CERT=
+export NO_AUTOUPDATE=true
+exec ./cloudflared access tcp --hostname "$TUNNEL_HOSTNAME" --url "localhost:$LOCAL_PORT" --loglevel debug
