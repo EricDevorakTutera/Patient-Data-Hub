@@ -53,3 +53,8 @@ args = "bash start-tunnel.sh"
 
 [workflows.workflow.metadata]
 outputType = "console"
+
+[userenv]
+
+[userenv.shared]
+CLOUDFLARE_TUNNEL_REMOTE_PORT = "6000"
