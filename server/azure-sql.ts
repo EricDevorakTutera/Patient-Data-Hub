@@ -1,22 +1,18 @@
 import sql from 'mssql';
 
-const tunnelHostname = process.env.CLOUDFLARE_TUNNEL_HOSTNAME;
-const useTunnel = !!tunnelHostname;
-const tunnelLocalPort = parseInt(process.env.CLOUDFLARE_TUNNEL_LOCAL_PORT || '11433', 10);
-
 const isConfigured = !!(
+  process.env.AZURE_SQL_SERVER &&
   process.env.AZURE_SQL_DATABASE &&
   process.env.AZURE_SQL_USER &&
-  process.env.AZURE_SQL_PASSWORD &&
-  (process.env.AZURE_SQL_SERVER || useTunnel)
+  process.env.AZURE_SQL_PASSWORD
 );
 
 if (!isConfigured) {
   console.warn('Azure SQL connection not configured. Set AZURE_SQL_SERVER, AZURE_SQL_DATABASE, AZURE_SQL_USER, and AZURE_SQL_PASSWORD to enable.');
 }
 
-const serverHost = useTunnel ? 'localhost' : (process.env.AZURE_SQL_SERVER || '');
-const serverPort = useTunnel ? tunnelLocalPort : parseInt(process.env.AZURE_SQL_PORT || '1433', 10);
+const serverHost = process.env.AZURE_SQL_SERVER || '';
+const serverPort = parseInt(process.env.AZURE_SQL_PORT || '1433', 10);
 
 const azureConfig: sql.config = {
   server: serverHost,
@@ -25,7 +21,7 @@ const azureConfig: sql.config = {
   password: process.env.AZURE_SQL_PASSWORD || '',
   port: serverPort,
   options: {
-    encrypt: false,
+    encrypt: true,
     trustServerCertificate: true,
     connectTimeout: 15000,
   },
@@ -55,24 +51,8 @@ export async function testAzureConnection(): Promise<{ connected: boolean; messa
   if (!isConfigured) {
     return { connected: false, message: 'Azure SQL credentials not configured. Add AZURE_SQL_SERVER, AZURE_SQL_DATABASE, AZURE_SQL_USER, and AZURE_SQL_PASSWORD in Secrets.' };
   }
-  const mode = useTunnel ? 'Cloudflare Tunnel' : 'Direct';
+  const mode = 'Direct';
   const target = `${serverHost}:${serverPort}`;
-
-  if (useTunnel) {
-    const net = await import('net');
-    const portCheck = await new Promise<{ open: boolean; error?: string }>((resolve) => {
-      const sock = net.createConnection({ host: 'localhost', port: tunnelLocalPort }, () => {
-        sock.destroy();
-        resolve({ open: true });
-      });
-      sock.setTimeout(3000);
-      sock.on('error', (err) => resolve({ open: false, error: err.message }));
-      sock.on('timeout', () => { sock.destroy(); resolve({ open: false, error: 'timeout' }); });
-    });
-    if (!portCheck.open) {
-      return { connected: false, message: `Cloudflare Tunnel proxy not running on localhost:${tunnelLocalPort}. Start the Cloudflare Tunnel workflow.`, mode, debug: portCheck };
-    }
-  }
 
   try {
     const pool = await getAzureSqlPool();
