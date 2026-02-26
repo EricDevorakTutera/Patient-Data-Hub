@@ -22,7 +22,7 @@ const azureConfig: sql.config = {
   password: process.env.AZURE_SQL_PASSWORD || '',
   port: useTunnel ? tunnelLocalPort : parseInt(process.env.AZURE_SQL_PORT || '1433', 10),
   options: {
-    encrypt: useTunnel ? false : true,
+    encrypt: true,
     trustServerCertificate: true,
   },
   connectionTimeout: 10000,
