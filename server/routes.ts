@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { queryAzureSql, testAzureConnection, isAzureSqlConfigured, getAzureTables } from "./azure-sql";
+import { queryAzureSql2, testAzure2Connection, isAzureSql2Configured, getAzure2Tables } from "./azure-sql2";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -125,6 +126,45 @@ export async function registerRoutes(
         message: "Failed to query Azure SQL", 
         error: err.message 
       });
+    }
+  });
+
+  app.get('/api/azure2/status', async (_req, res) => {
+    try {
+      const status = await testAzure2Connection();
+      res.json(status);
+    } catch (err: any) {
+      res.status(500).json({ connected: false, message: err.message });
+    }
+  });
+
+  app.get('/api/azure2/tables', async (_req, res) => {
+    try {
+      if (!isAzureSql2Configured()) {
+        return res.status(400).json({ message: "Azure SQL2 not configured" });
+      }
+      const tables = await getAzure2Tables();
+      res.json(tables);
+    } catch (err: any) {
+      console.error('Azure SQL2 tables error:', err);
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/azure2/query', async (req, res) => {
+    try {
+      if (!isAzureSql2Configured()) {
+        return res.status(400).json({ message: "Azure SQL2 not configured" });
+      }
+      const table = req.query.table as string;
+      if (!table || !/^[a-zA-Z0-9_\[\]\.]+$/.test(table)) {
+        return res.status(400).json({ message: "Invalid table name" });
+      }
+      const results = await queryAzureSql2(`SELECT TOP 100 * FROM [${table.replace(/[\[\]]/g, '')}]`);
+      res.json(results);
+    } catch (err: any) {
+      console.error('Azure SQL2 query error:', err);
+      res.status(500).json({ message: err.message });
     }
   });
 
