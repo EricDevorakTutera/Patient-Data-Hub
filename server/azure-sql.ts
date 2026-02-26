@@ -25,7 +25,7 @@ const azureConfig: sql.config = {
     encrypt: useTunnel ? false : true,
     trustServerCertificate: true,
   },
-  connectionTimeout: 30000,
+  connectionTimeout: 10000,
   requestTimeout: 30000,
   pool: {
     max: 10,
@@ -52,6 +52,18 @@ export async function testAzureConnection(): Promise<{ connected: boolean; messa
     return { connected: false, message: 'Azure SQL credentials not configured. Add AZURE_SQL_SERVER, AZURE_SQL_DATABASE, AZURE_SQL_USER, and AZURE_SQL_PASSWORD in Secrets.' };
   }
   const mode = useTunnel ? 'Cloudflare Tunnel' : 'Direct';
+  if (useTunnel) {
+    const net = await import('net');
+    const portOpen = await new Promise<boolean>((resolve) => {
+      const sock = net.createConnection({ host: '127.0.0.1', port: tunnelLocalPort }, () => { sock.destroy(); resolve(true); });
+      sock.setTimeout(3000);
+      sock.on('error', () => resolve(false));
+      sock.on('timeout', () => { sock.destroy(); resolve(false); });
+    });
+    if (!portOpen) {
+      return { connected: false, message: `Cloudflare Tunnel proxy not running on localhost:${tunnelLocalPort}. Start the Cloudflare Tunnel workflow.`, mode };
+    }
+  }
   try {
     const pool = await getAzureSqlPool();
     await pool.request().query('SELECT 1 AS test');
