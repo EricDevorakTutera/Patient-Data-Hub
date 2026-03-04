@@ -25,7 +25,7 @@ A patient demographics management web application that collects patient informat
 - `client/src/pages/dashboard.tsx` - Patient list with search
 - `client/src/pages/patient-details.tsx` - Individual patient view
 - `client/src/pages/azure-data.tsx` - Azure SQL 1 data browser
-- `client/src/pages/azure-data2.tsx` - Azure SQL 2 data browser (with table selector)
+- `client/src/pages/azure-data2.tsx` - Azure SQL 2 data browser (dropdown table selector + server-side pagination)
 
 ## Azure SQL Connections
 

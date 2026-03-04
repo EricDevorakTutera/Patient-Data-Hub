@@ -160,8 +160,27 @@ export async function registerRoutes(
       if (!table || !/^[a-zA-Z0-9_\[\]\.]+$/.test(table)) {
         return res.status(400).json({ message: "Invalid table name" });
       }
-      const results = await queryAzureSql2(`SELECT TOP 100 * FROM [${table.replace(/[\[\]]/g, '')}]`);
-      res.json(results);
+      const page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize as string) || 10));
+      const offset = (page - 1) * pageSize;
+      const sanitizedTable = table.replace(/[\[\]]/g, '');
+
+      const countResult = await queryAzureSql2(`SELECT COUNT(*) AS total FROM [${sanitizedTable}]`);
+      const totalRecords = countResult[0]?.total ?? 0;
+
+      const results = await queryAzureSql2(
+        `SELECT * FROM [${sanitizedTable}] ORDER BY (SELECT NULL) OFFSET ${offset} ROWS FETCH NEXT ${pageSize} ROWS ONLY`
+      );
+
+      res.json({
+        data: results,
+        pagination: {
+          page,
+          pageSize,
+          totalRecords,
+          totalPages: Math.ceil(totalRecords / pageSize),
+        },
+      });
     } catch (err: any) {
       console.error('Azure SQL2 query error:', err);
       res.status(500).json({ message: err.message });
