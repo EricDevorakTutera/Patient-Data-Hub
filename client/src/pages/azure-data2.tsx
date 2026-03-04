@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Server, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Server, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, TableIcon, Eye } from "lucide-react";
 
 interface PaginatedResponse {
   data: any[];
@@ -27,7 +27,7 @@ export default function AzureData2() {
     refetchInterval: false,
   });
 
-  const tablesQuery = useQuery<string[]>({
+  const tablesQuery = useQuery<{ name: string; type: string }[]>({
     queryKey: ["/api/azure2/tables"],
     enabled: statusQuery.data?.connected === true,
   });
@@ -122,7 +122,7 @@ export default function AzureData2() {
           {isConnected && tablesQuery.data && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Select a Table</CardTitle>
+                <CardTitle className="text-base">Select a Table or View</CardTitle>
               </CardHeader>
               <CardContent>
                 {tablesQuery.isLoading ? (
@@ -138,12 +138,16 @@ export default function AzureData2() {
                     onValueChange={handleTableChange}
                   >
                     <SelectTrigger className="w-full max-w-md" data-testid="select-table">
-                      <SelectValue placeholder="Choose a table to preview..." />
+                      <SelectValue placeholder="Choose a table or view to preview..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {tablesQuery.data.map((table: string) => (
-                        <SelectItem key={table} value={table} data-testid={`option-table-${table}`}>
-                          {table}
+                      {tablesQuery.data.map((item) => (
+                        <SelectItem key={item.name} value={item.name} data-testid={`option-table-${item.name}`}>
+                          <span className="flex items-center gap-2">
+                            {item.type === "View" ? <Eye className="w-3.5 h-3.5 text-blue-500" /> : <TableIcon className="w-3.5 h-3.5 text-muted-foreground" />}
+                            {item.name}
+                            <span className="text-xs text-muted-foreground">({item.type})</span>
+                          </span>
                         </SelectItem>
                       ))}
                     </SelectContent>

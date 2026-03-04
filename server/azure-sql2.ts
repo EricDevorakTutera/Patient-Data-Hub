@@ -77,10 +77,10 @@ export async function queryAzureSql2<T = any>(queryText: string, params?: Record
   return result.recordset;
 }
 
-export async function getAzure2Tables(): Promise<string[]> {
+export async function getAzure2Tables(): Promise<{ name: string; type: string }[]> {
   const pool = await getAzureSql2Pool();
   const result = await pool.request().query(
-    "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"
+    `SELECT TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY TABLE_TYPE, TABLE_NAME`
   );
-  return result.recordset.map((r: any) => r.TABLE_NAME);
+  return result.recordset.map((r: any) => ({ name: r.TABLE_NAME, type: r.TABLE_TYPE === 'VIEW' ? 'View' : 'Table' }));
 }
